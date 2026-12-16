@@ -432,6 +432,20 @@ def test_feedback():
     assert np.all(results.expect[0][-20:] < 6.7)
 
 
+def test_wiener_call_does_not_repeat_noise():
+    """
+    Calling the Wiener process again, at the same or a later time, must not
+    add the noise of the previous step a second time.
+    """
+    wiener = Wiener(0, 0.1, np.random.default_rng(1), 1)
+    wiener._prepare(1)
+    times = [0.3, 0.3, 0.3, 0.0, 0.0, 0.4, 0.4, 0.1, 0.5]
+    values = [wiener(t).copy() for t in times]
+    expected = np.cumsum(wiener.noise[:, 0, :], axis=0)
+    for t, value in zip(times, values):
+        np.testing.assert_allclose(value, expected[round(t / 0.1)])
+
+
 def test_error():
     with pytest.raises(TypeError) as err:
         ssesolve(qeye(2), basis(2), [0, 0.01], [qeye(2)], m_ops=1)
