@@ -17,7 +17,7 @@ from scipy.linalg import eigvalsh
 from scipy.special import entr
 from scipy.sparse import dok_matrix, coo_array, block_diag, lil_array
 from .. import (
-    Qobj, spre, spost, tensor, identity, ket2dm, sigmax, sigmay, sigmaz,
+    Qobj, spre, spost, tensor, identity, ket2dm, basis, sigmax, sigmay, sigmaz,
     sigmap, sigmam,
 )
 from ..entropy import entropy_vn
@@ -1124,9 +1124,13 @@ def _uncoupled_excited(N):
 
 
 def _uncoupled_superradiant(N):
-    """
+    r"""
     Generate the density matrix of a superradiant state in the full
     :math:`2^N`-dimensional Hilbert space.
+
+    This is the fully symmetric Dicke state :math:`\lvert N/2, m\rangle`
+    with :math:`m = 0` for even N and :math:`m = 1/2` for odd N. It is
+    obtained by applying :math:`J_{-}` to the fully excited product state.
 
     Parameters
     ----------
@@ -1140,10 +1144,12 @@ def _uncoupled_superradiant(N):
         space.
     """
     N = int(N)
-    jz = jspin(N, "z", basis="uncoupled")
-    en, vn = jz.eigenstates()
-    psi0 = vn[2 ** N - (N + 1)]
-    return ket2dm(psi0)
+    # |j = N/2, m = N/2> is the unique all-excited product state.
+    psi0 = tensor([basis(2, 0)] * N)
+    jm = jspin(N, "-", basis="uncoupled")
+    for _ in range(N // 2):
+        psi0 = jm * psi0
+    return ket2dm(psi0.unit())
 
 
 def _uncoupled_ground(N):

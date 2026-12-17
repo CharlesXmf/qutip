@@ -11,7 +11,7 @@ from numpy.testing import (
     assert_equal,
 )
 from scipy.sparse import block_diag, coo_matrix
-from qutip import Qobj, entropy_vn, sigmax, sigmaz
+from qutip import Qobj, entropy_vn, expect, sigmax, sigmaz
 from qutip.piqs._piqs import (
     get_blocks,
     j_min,
@@ -971,11 +971,40 @@ class TestDicke:
         test_state = superradiant(N)
         assert_equal(test_state, true_state)
 
-        # uncoupled
+        # uncoupled: |j=1, m=0> = (|01> + |10>)/sqrt(2)
         test_state_uncoupled = superradiant(2, basis="uncoupled")
         assert_array_equal(test_state_uncoupled.dims, [[2, 2], [2, 2]])
         assert_array_equal(test_state_uncoupled.shape, (4, 4))
-        assert_almost_equal(test_state_uncoupled.full()[1, 1], 1 + 0j)
+        expected_uncoupled = np.zeros((4, 4), dtype=complex)
+        expected_uncoupled[1, 1] = expected_uncoupled[2, 2] = 0.5
+        expected_uncoupled[1, 2] = expected_uncoupled[2, 1] = 0.5
+        assert_array_almost_equal(
+            test_state_uncoupled.full(), expected_uncoupled
+        )
+
+    def test_superradiant_uncoupled_matches_dicke(self):
+        """
+        PIQS: Uncoupled superradiant state matches Dicke |N/2, m> moments.
+
+        Regression for issue #3182: basis="uncoupled" must give the same
+        <Jz> and <J^2> as the Dicke-basis state for even and odd N.
+        """
+        for N in [1, 2, 3, 4, 5, 6]:
+            j = N / 2.0
+            m = 0.0 if N % 2 == 0 else 0.5
+            expected_J2 = j * (j + 1)
+
+            rho_d = superradiant(N)
+            jx_d, jy_d, jz_d = jspin(N, basis="dicke")
+            J2_d = jx_d * jx_d + jy_d * jy_d + jz_d * jz_d
+            assert_almost_equal(expect(jz_d, rho_d), m)
+            assert_almost_equal(expect(J2_d, rho_d), expected_J2)
+
+            rho_u = superradiant(N, basis="uncoupled")
+            jx_u, jy_u, jz_u = jspin(N, basis="uncoupled")
+            J2_u = jx_u * jx_u + jy_u * jy_u + jz_u * jz_u
+            assert_almost_equal(expect(jz_u, rho_u), m)
+            assert_almost_equal(expect(J2_u, rho_u), expected_J2)
 
     def test_ghz(self):
         """

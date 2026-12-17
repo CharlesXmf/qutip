@@ -1,0 +1,1 @@
+Fix ``piqs.superradiant(N, basis="uncoupled")`` returning a product-state eigenvector of Jz instead of the symmetric Dicke state |N/2, 0> (or |N/2, 1/2> for odd N).
