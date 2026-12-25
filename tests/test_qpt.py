@@ -1,8 +1,30 @@
 import numpy as np
 import scipy.linalg as la
 
-from qutip import spre, spost, qeye, sigmax, sigmay, sigmaz, qpt
+from qutip import (
+    Qobj, basis, ket2dm, spre, spost, qeye, sigmax, sigmay, sigmaz, qpt,
+)
 from qutip.core.gates import snot, cnot
+
+
+def test_qpt_s_gate():
+    """QPT chi indices match the user guide formula (non-symmetric process)."""
+
+    paulis = [qeye(2), sigmax(), 1j * sigmay(), sigmaz()]
+    op_basis = [paulis]
+    S = Qobj([[1, 0], [0, 1j]])
+    U_rho = spre(S) * spost(S.dag())
+    chi = qpt(U_rho, op_basis)
+
+    a, b = (1 + 1j) / 2, (1 - 1j) / 2
+    assert la.norm(chi[0, 3] - a * np.conj(b)) < 1e-8
+
+    rho = ket2dm((basis(2, 0) + basis(2, 1)).unit())
+    rho_out = sum(
+        chi[m, n] * paulis[m] * rho * paulis[n].dag()
+        for m in range(4) for n in range(4)
+    )
+    assert la.norm((S * rho * S.dag() - rho_out).full()) < 1e-8
 
 
 def test_qpt_snot():
